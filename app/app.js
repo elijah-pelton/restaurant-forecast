@@ -27,17 +27,35 @@
 
   // ---------- engine worker (starts loading right away, so it is ready when the visitor is)
   const worker = new Worker('engine-worker.js');
-  let ready = false; const waiters = [];
+  let ready = false, initError = null; const waiters = [];
   worker.onmessage = (e) => {
     const m = e.data;
-    if (m.type === 'ready') { ready = true; waiters.splice(0).forEach((f) => f()); }
+    if (m.type === 'ready') { ready = true; waiters.splice(0).forEach((w) => w.res()); }
     else if (m.type === 'stage') onStage(m.stage, m.info || {});
     else if (m.type === 'checked') onChecked(m.result);
     else if (m.type === 'result') onResult(m.result);
-    else if (m.type === 'error') onError(m.message);
+    else if (m.type === 'error') (m.init ? onInitError(m.message) : onError(m.message));
   };
+  // the worker script itself failed (for example the Python runtime could not be downloaded)
+  worker.onerror = (e) => { e.preventDefault(); onInitError(e.message || 'engine-worker.js'); };
   worker.postMessage({ type: 'boot' });
-  const whenReady = () => new Promise((r) => (ready ? r() : waiters.push(r)));
+  const whenReady = () => new Promise((res, rej) => (ready ? res() : initError ? rej(initError) : waiters.push({ res, rej })));
+  // the engine could not load: free the buttons, say so in step 1, and offer a reload
+  function onInitError(msg) {
+    if (ready) { onError(msg); return; }
+    initError = new Error(T('err_engine'));
+    initError.detail = msg;
+    waiters.splice(0).forEach((w) => w.rej(initError));
+    showUploadError(initError);
+  }
+  function showUploadError(err) {
+    const box = $('upload-err');
+    box.textContent = err === initError ? T('err_engine') : `${T('err_generic')} ${err.message || err}`;
+    if (err === initError) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost'; b.textContent = T('reload');
+      b.style.marginLeft = '10px'; b.addEventListener('click', () => location.reload()); box.appendChild(b);
+    }
+  }
 
   // ---------- step 1: files and ZIP
   $('files').addEventListener('change', (e) => {
@@ -74,8 +92,9 @@
       $('zip-place').textContent = state.place.city;
       const files = await readFiles(state.files);
       await whenReady();
+      // only a special-dates file the visitor picked; the demo's own dates never reach a real run
       worker.postMessage({ type: 'check', files, specialDates: state.special, today: today() });
-    } catch (err) { $('upload-err').textContent = `${T('err_generic')} ${err.message || err}`; }
+    } catch (err) { showUploadError(err); }
     finally { $('go').disabled = false; }
   });
 
@@ -85,20 +104,19 @@
     try {
       const names = ['daily_sales.csv', 'hourly_sales.csv', 'labor_hours.csv'];
       const files = await Promise.all(names.map(async (n) => ({ name: n, bytes: new Uint8Array(await (await fetch(`demo/data/${n}`)).arrayBuffer()) })));
-      state.special = await (await fetch('demo/special_dates.csv')).text();
+      const demoSpecial = await (await fetch('demo/special_dates.csv')).text();
       state.place = { lat: 39.9612, lon: -82.9988, tz: 'America/New_York', city: 'Columbus, OH', state: 'OH', demo: true };
       $('zip').value = '43215'; $('zip-place').textContent = state.place.city;
       $('rname').value = 'Maple Street Sandwich Co. (made up)';
-      state.files = names.map((n) => ({ name: n }));
-      $('file-list').textContent = names.join(', ');
+      $('file-list').textContent = '';
       // the demo ships its saved weather, so it runs fast; files are named by place, like the engine's own weather cache
       const wx = await Promise.all(['obs', 'leads', 'normals_raw', 'normals_v2'].map(async (k) => {
         const r = await fetch(`demo/weather/weather_${k}_demo.csv`);
         return r.ok ? { name: `weather_${k}_${placeKey(state.place)}.csv`, bytes: new Uint8Array(await r.arrayBuffer()) } : null;
       }));
       await whenReady();
-      worker.postMessage({ type: 'check', files, specialDates: state.special, weatherFiles: wx.filter(Boolean), today: state.demoToday = demoToday(files[0].bytes) });
-    } catch (err) { $('upload-err').textContent = `${T('err_generic')} ${err.message || err}`; }
+      worker.postMessage({ type: 'check', files, specialDates: demoSpecial, weatherFiles: wx.filter(Boolean), today: state.demoToday = demoToday(files[0].bytes) });
+    } catch (err) { showUploadError(err); }
     finally { $('demo').disabled = false; }
   });
 
@@ -242,6 +260,7 @@
     }
   }
   function onError(msg) {
+    if ($('step-progress').classList.contains('hidden')) { showUploadError(new Error(String(msg).trim().split('\n').pop())); return; }
     const net = /NetworkError|Failed to load|unreachable/i.test(String(msg));
     const lines = String(msg).trim().split('\n'); const last = lines[lines.length - 1];
     $('stages').insertAdjacentHTML('afterend', `<div class="err"><p>${esc(T(net ? 'err_network' : 'err_generic'))}</p>` +

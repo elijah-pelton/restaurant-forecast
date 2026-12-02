@@ -4,17 +4,25 @@
 const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.29.3/full/';
 importScripts(PYODIDE + 'pyodide.js');
 
-let py = null;
+let py = null;          // set only once everything below has loaded
+let booting = null;     // the one boot in progress, shared by every message that arrives meanwhile
 const post = (type, data = {}) => postMessage({ type, ...data });
 
-async function boot() {
-  if (py) return py;
+function boot() {
+  if (py) return Promise.resolve(py);
+  if (!booting) booting = loadAll().then((p) => { py = p; return p; }, (err) => { booting = null; throw err; });
+  return booting;
+}
+
+async function loadAll() {
   post('stage', { stage: 'boot' });
-  py = await loadPyodide({ indexURL: PYODIDE });
+  const py = await loadPyodide({ indexURL: PYODIDE });
   post('stage', { stage: 'libraries' });
   await py.loadPackage(['numpy', 'pandas', 'lightgbm', 'scipy', 'scikit-learn', 'joblib', 'python-dateutil', 'requests', 'micropip']);
   await py.pyimport('micropip').install(['holidays==0.109', 'pyodide-http']);
-  const zip = await (await fetch(new URL('engine.zip', self.location.href))).arrayBuffer();
+  const r = await fetch(new URL('engine.zip', self.location.href));
+  if (!r.ok) throw new Error(`engine.zip: HTTP ${r.status}`);
+  const zip = await r.arrayBuffer();
   py.unpackArchive(zip, 'zip', { extractDir: '/engine' });
   py.runPython(`
 import sys, os, json
@@ -27,7 +35,10 @@ import pyodide_http; pyodide_http.patch_all()
 onmessage = async (e) => {
   const msg = e.data;
   try {
-    await boot();
+    try { await boot(); } catch (err) {
+      post('error', { init: true, message: String(err && err.message || err).slice(-2500) });
+      return;
+    }
     if (msg.type === 'boot') { post('ready'); return; }
     if (msg.type === 'check') {
       // files: [{name, bytes (Uint8Array)}]; zips are unpacked here
