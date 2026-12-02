@@ -1,7 +1,7 @@
 // Site settings. The host site (elijahpelton.com) can replace this file without touching the app.
 window.FORECAST_CONFIG = {
   // Link to this app's source code. The AGPL licence asks that people using a hosted copy can get the source.
-  sourceUrl: '',
+  sourceUrl: 'https://github.com/elijah-pelton/restaurant-forecast',
   // "Book a call" page.
   consultUrl: 'https://elijahpelton.com/consulting/',
   // POST endpoint that emails Elijah the visitor's request (JSON: name, email, note, summary, forecastCsv, lang).
