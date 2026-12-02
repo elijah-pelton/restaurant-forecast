@@ -153,3 +153,11 @@ a { color: var(--ink); text-decoration-thickness: 1.5px; text-underline-offset: 
 input[type=checkbox] { accent-color: var(--ink); width: 16px; height: 16px; margin-top: 3px; }
 .cta input[type=checkbox] { accent-color: var(--tape); }
 .sendform button { justify-self: start; margin-top: 8px; }
+
+/* agreement before any data is loaded */
+.agree { border: 2px solid var(--ink); border-radius: 3px; background: var(--paper2); padding: 14px 16px; margin: 14px 0; }
+.agree-box { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; font-size: 15px; line-height: 1.45; cursor: pointer; }
+.agree-box input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--ink); cursor: pointer; }
+.agree-link { display: inline-block; margin: 10px 0 0 34px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.drop.locked { opacity: .45; cursor: not-allowed; }
+button:disabled { opacity: .45; cursor: not-allowed; }

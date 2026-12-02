@@ -57,6 +57,23 @@
     }
   }
 
+  // ---------- step 1: the agreement comes first; nothing can be loaded until it is ticked (remembered for this tab only)
+  let agreed = false;
+  try { agreed = sessionStorage.getItem('fc_agree') === '1'; } catch (e) { /* storage blocked */ }
+  let busy = false;
+  function lockInputs() {
+    $('agree').checked = agreed;
+    ['files', 'special', 'go', 'demo'].forEach((id) => { $(id).disabled = !agreed || busy; });
+    $('drop').classList.toggle('locked', !agreed);
+    $('drop').setAttribute('aria-disabled', String(!agreed));
+  }
+  $('agree').addEventListener('change', (e) => {
+    agreed = e.target.checked;
+    try { if (agreed) sessionStorage.setItem('fc_agree', '1'); else sessionStorage.removeItem('fc_agree'); } catch (err) { /* ignore */ }
+    lockInputs();
+  });
+  lockInputs();
+
   // ---------- step 1: files and ZIP
   $('files').addEventListener('change', (e) => {
     state.files = Array.from(e.target.files || []);
@@ -64,9 +81,9 @@
   });
   $('special').addEventListener('change', async (e) => { const f = e.target.files[0]; state.special = f ? await f.text() : null; });
   const drop = $('drop');
-  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); if (agreed) drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', (e) => { state.files = Array.from(e.dataTransfer.files || []); $('file-list').textContent = state.files.map((f) => f.name).join(', '); });
+  drop.addEventListener('drop', (e) => { if (!agreed) return; state.files = Array.from(e.dataTransfer.files || []); $('file-list').textContent = state.files.map((f) => f.name).join(', '); });
 
   async function lookupZip(zip) {
     const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(zip)}&count=1&countryCode=US&format=json`);
@@ -82,10 +99,11 @@
 
   $('go').addEventListener('click', async () => {
     $('upload-err').textContent = '';
+    if (!agreed) return;
     if (!state.files.length) { $('upload-err').textContent = T('no_files'); return; }
     const zip = $('zip').value.trim();
     if (!/^\d{5}$/.test(zip)) { $('upload-err').textContent = T('zip_bad'); return; }
-    $('go').disabled = true;
+    busy = true; lockInputs();
     try {
       state.place = await lookupZip(zip);
       if (!state.place) { $('upload-err').textContent = T('zip_unknown'); return; }
@@ -95,12 +113,13 @@
       // only a special-dates file the visitor picked; the demo's own dates never reach a real run
       worker.postMessage({ type: 'check', files, specialDates: state.special, today: today() });
     } catch (err) { showUploadError(err); }
-    finally { $('go').disabled = false; }
+    finally { busy = false; lockInputs(); }
   });
 
   $('demo').addEventListener('click', async () => {
     $('upload-err').textContent = '';
-    $('demo').disabled = true;
+    if (!agreed) return;
+    busy = true; lockInputs();
     try {
       const names = ['daily_sales.csv', 'hourly_sales.csv', 'labor_hours.csv'];
       const files = await Promise.all(names.map(async (n) => ({ name: n, bytes: new Uint8Array(await (await fetch(`demo/data/${n}`)).arrayBuffer()) })));
@@ -117,7 +136,7 @@
       await whenReady();
       worker.postMessage({ type: 'check', files, specialDates: demoSpecial, weatherFiles: wx.filter(Boolean), today: state.demoToday = demoToday(files[0].bytes) });
     } catch (err) { showUploadError(err); }
-    finally { $('demo').disabled = false; }
+    finally { busy = false; lockInputs(); }
   });
 
   const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
