@@ -1,0 +1,14 @@
+# Saved-weather service for the forecasting app. Deploy with `npx wrangler deploy` from this folder.
+name = "forecast-weather-cache"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[r2_buckets]]
+binding = "WEATHER"
+bucket_name = "forecast-weather-cache"
+
+[vars]
+# Comma-separated list of sites allowed to call this service from a browser, e.g. "https://example.com".
+ALLOWED_ORIGINS = ""
+
+# Optional, for a paid Open-Meteo plan: `npx wrangler secret put OPEN_METEO_API_KEY`

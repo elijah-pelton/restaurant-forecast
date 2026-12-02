@@ -1,0 +1,13 @@
+# Exact library versions v0.3.2 was tested with (Python 3.12, 2026-11-29). The Dockerfile installs with these so every image build
+# gives the same forecast. Change them on purpose only: a new holidays/lightgbm/pandas version can move the numbers slightly, and the
+# engine automatically does a full re-test the first night after any of them changes (see manifest.libraries).
+pandas==3.1.1
+numpy==2.5.5
+lightgbm==4.7.0
+scikit-learn==1.9.1
+scipy==1.18.1
+holidays==0.109
+requests==2.34.2
+joblib==1.6.0
+plotly==7.2.0
+python-dateutil==2.9.0.post0

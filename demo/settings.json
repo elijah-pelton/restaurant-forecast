@@ -1,0 +1,13 @@
+{
+  "_comment": "Made-up demo restaurant. Copy this file for your own restaurant and change the name, place and dates.",
+  "key": "demo",
+  "name": "Maple Street Sandwich Co. (made-up demo)",
+  "city": "Columbus, OH",
+  "latitude": 39.9612,
+  "longitude": -82.9988,
+  "timezone": "America/New_York",
+  "holiday_subdiv": "OH",
+  "closed_holidays": ["Thanksgiving Day", "Christmas Day"],
+  "special_dates_csv": "special_dates.csv",
+  "notes_csv": "manager_notes.csv"
+}

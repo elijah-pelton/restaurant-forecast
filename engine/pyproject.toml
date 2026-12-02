@@ -1,0 +1,21 @@
+[project]
+name = "restaurant_forecast"
+version = "0.4.0"
+description = "Daily sales, check-count and labor forecasting from restaurant POS exports"
+license = "AGPL-3.0-only"
+requires-python = ">=3.10"
+dependencies = ["pandas>=2.0,<4", "numpy", "lightgbm>=4.0", "scikit-learn", "holidays", "requests", "joblib", "python-dateutil"]
+
+[project.scripts]
+restaurant-forecast = "restaurant_forecast.cli:main"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["restaurant_forecast"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+dashboard = ["plotly"]

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restaurant Sales Forecast</title>
+<meta name="description" content="Forecast your restaurant's sales and guest counts from your own POS data. Runs in your browser: your data never leaves your computer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow" data-i18n="eyebrow"></p>
+      <h1 data-i18n="title"></h1>
+    </div>
+    <button class="lang" id="lang" type="button" aria-label="Español / English">ES</button>
+  </header>
+  <p class="lead" data-i18n="lead"></p>
+  <p class="privacy"><span class="dot" aria-hidden="true"></span><span data-i18n="privacy"></span></p>
+
+  <!-- 1. Upload -->
+  <section class="card" id="step-upload">
+    <h2><span class="num">01</span><span data-i18n="upload_h"></span></h2>
+    <p data-i18n="upload_p"></p>
+    <label class="drop" id="drop">
+      <input type="file" id="files" accept=".csv,.zip,text/csv" multiple>
+      <span class="drop-main" data-i18n="drop_main"></span>
+      <span class="drop-sub" data-i18n="drop_sub"></span>
+      <span class="drop-files" id="file-list"></span>
+    </label>
+    <details class="help">
+      <summary data-i18n="format_h"></summary>
+      <div data-i18n-html="format_body"></div>
+      <p><a href="templates/daily_sales_template.csv" download data-i18n="template_link"></a></p>
+    </details>
+    <div class="row">
+      <label class="field">
+        <span data-i18n="zip_label"></span>
+        <input type="text" id="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" placeholder="43215">
+        <small id="zip-place" class="muted"></small>
+      </label>
+      <label class="field">
+        <span data-i18n="name_label"></span>
+        <input type="text" id="rname" maxlength="80" autocomplete="organization">
+      </label>
+    </div>
+    <details class="help">
+      <summary data-i18n="special_h"></summary>
+      <div data-i18n-html="special_body"></div>
+      <label class="field"><input type="file" id="special" accept=".csv,text/csv"></label>
+      <p><a href="templates/special_dates_template.csv" download data-i18n="special_template"></a></p>
+    </details>
+    <div class="actions">
+      <button class="primary" id="go" type="button" data-i18n="go"></button>
+      <button class="ghost" id="demo" type="button" data-i18n="demo"></button>
+    </div>
+    <p class="err" id="upload-err" role="alert"></p>
+  </section>
+
+  <!-- 2. Data check -->
+  <section class="card hidden" id="step-check">
+    <h2><span class="num">02</span><span data-i18n="check_h"></span></h2>
+    <ul class="checks" id="check-list"></ul>
+    <div class="actions" id="check-actions">
+      <button class="primary" id="continue" type="button" data-i18n="continue"></button>
+      <button class="ghost" id="back" type="button" data-i18n="back"></button>
+    </div>
+  </section>
+
+  <!-- 3. Progress -->
+  <section class="card hidden" id="step-progress" aria-live="polite">
+    <h2><span class="num">03</span><span data-i18n="progress_h"></span></h2>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="bar"><div id="bar-fill"></div></div>
+    <p class="bar-label"><span id="bar-pct">0%</span> · <span id="bar-eta"></span></p>
+    <ol class="stages" id="stages"></ol>
+    <div class="waitnote hidden" id="weather-wait">
+      <p data-i18n="weather_wait"></p>
+      <form id="notify" class="notify">
+        <label class="field"><span data-i18n="notify_label"></span><input type="email" id="notify-email" autocomplete="email"></label>
+        <button class="ghost" type="submit" data-i18n="notify_btn"></button>
+      </form>
+      <p class="muted" id="notify-msg"></p>
+    </div>
+  </section>
+
+  <!-- 4. Results -->
+  <section class="card hidden" id="step-results">
+    <h2><span class="num">04</span><span data-i18n="results_h"></span></h2>
+    <p class="status" id="results-status"></p>
+    <div class="kpis" id="kpis"></div>
+    <figure class="chart"><svg id="chart" role="img" aria-labelledby="chart-title"></svg><figcaption id="chart-title" data-i18n="chart_cap"></figcaption></figure>
+    <div class="tablewrap"><table id="table"></table></div>
+    <div id="dayparts" class="hidden">
+      <h3 class="dp-h" data-i18n="dp_h"></h3>
+      <p class="muted" data-i18n="dp_p"></p>
+      <div class="tablewrap"><table id="dp-table"></table></div>
+    </div>
+    <div class="actions">
+      <button class="ghost" id="download" type="button" data-i18n="download"></button>
+    </div>
+  </section>
+
+  <!-- 5. Proof -->
+  <section class="card hidden" id="step-proof">
+    <h2><span class="num">05</span><span data-i18n="proof_h"></span></h2>
+    <div id="proof"></div>
+    <p class="muted" data-i18n="proof_note"></p>
+  </section>
+
+  <!-- 6. Next -->
+  <section class="card hidden cta" id="step-next">
+    <h2 data-i18n="next_h"></h2>
+    <p data-i18n="next_p"></p>
+    <div class="actions">
+      <button class="primary" id="send" type="button" data-i18n="send"></button>
+      <button class="ghost" id="copy" type="button" data-i18n="copy"></button>
+      <a class="ghost linkbtn" id="consult-link" target="_blank" rel="noopener" data-i18n="consult_link"></a>
+    </div>
+    <p class="muted" id="copy-msg"></p>
+  </section>
+
+  <footer class="foot">
+    <p data-i18n="disclaimer"></p>
+    <p class="muted hidden" id="source-line"><a id="source-link" target="_blank" rel="noopener" data-i18n="source"></a></p>
+    <p class="muted"><span data-i18n="credits"></span> <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
+  </footer>
+</div>
+<script src="i18n.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
