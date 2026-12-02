@@ -1,7 +1,7 @@
 # Restaurant forecasting
 
 A free, open-source sales forecast for restaurants. Give it your daily sales history and your ZIP code, and it forecasts the next
-21 days of net sales and guest checks, each with an 80% range. It then tests itself on your own past year and tells you plainly how
+21 days of net sales and guest checks, each with an 80% range. It then tests itself on your own past months (up to 6 in the browser) and tells you plainly how
 far off it tends to be, next to a simple 4-week average (the same weekday over the last 4 weeks).
 
 It was built for, and tested at, Lazy Mike's Delicatessen in Falls Church, Virginia. How it works and what it found there:

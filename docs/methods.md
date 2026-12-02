@@ -37,7 +37,7 @@ They mirror how the restaurant has staffed, not an ideal staffing rule.
 
 Before showing any accuracy number, the engine replays the past. It stands on a past day, uses only what was known on that day,
 forecasts the next 3 weeks, and compares the forecast with what really happened. It repeats this from many start days across the
-past year.
+past months (up to 6 in the browser app, set by `backtestDays`).
 
 Two details keep the test honest:
 
